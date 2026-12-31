@@ -1,0 +1,41 @@
+# Three short cells that exercise every policy before the full matrix.
+name: smoke-qwen3-8b
+sglang_version: "1.0.1"
+
+target:
+  repo: Qwen/Qwen3-8B
+  revision: b968826d9c46dd6066d109eabc6255188de91218
+draft:
+  repo: AngelSlim/Qwen3-8B_eagle3
+  revision: 9629dfce7a4a10564dd48d3e5485c3976095653c
+
+policies: [vanilla, static, adaptive]
+workloads: [coding_agent]
+concurrency: [8]
+num_samples: 4
+repeats: 1
+seed: 42
+enable_thinking: false
+
+speculation:
+  algorithm: EAGLE3
+  steps: 3
+  topk: 1
+  draft_tokens: 4
+  adaptive_config: configs/adaptive_policy.json
+
+sampling:
+  temperature: 0.0
+  top_p: 1.0
+  max_new_tokens: 64
+
+# Pinned for every policy. SGLang would otherwise size the KV pool and pick
+# defaults differently once a draft model is loaded.
+server_args:
+  - --dtype=bfloat16
+  - --attention-backend=flashinfer
+  - --context-length=16384
+  - --max-total-tokens=110000
+  - --mem-fraction-static=0.80
+  - --chunked-prefill-size=8192
+  - --stream-interval=1

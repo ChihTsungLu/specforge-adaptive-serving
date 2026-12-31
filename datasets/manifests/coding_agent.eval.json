@@ -1,0 +1,66 @@
+{
+  "workload": "coding_agent",
+  "split": "eval",
+  "sha256": "665d54e712569da54d939c66d1b0db29dc63d27354785cc8c558487f2046988a",
+  "source": {
+    "dataset": "nebius/SWE-rebench-openhands-trajectories",
+    "revision": "35455389ab51bf5e2306bfd436ef72d0f98bf882",
+    "license": "CC-BY-4.0",
+    "attribution": "Nebius, SWE-rebench-OpenHands-Trajectories (Trofimova et al., 2025)",
+    "file": "trajectories.parquet",
+    "scanned_rows": 512
+  },
+  "split_rule": "sha256(repo) % 100 < 20 is eval; at most one per repo",
+  "seed": 42,
+  "num_candidates": 80,
+  "num_samples": 20,
+  "tokenizer": "Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218",
+  "thinking_mode": "off (token counts); set per experiment by enable_thinking",
+  "truncation": "no text is cut; a request over 12000 prompt tokens is not eligible",
+  "statistics": {
+    "num_requests": 60,
+    "input_tokens": {
+      "min": 6952,
+      "median": 8958.5,
+      "mean": 9264.5,
+      "max": 11994,
+      "total": 555871
+    },
+    "user_turns_per_sample": {
+      "1": 20
+    },
+    "messages_per_sample": {
+      "min": 8,
+      "max": 24
+    },
+    "tools_offered": 5,
+    "tool_responses_in_history": 100,
+    "tool_calls_in_history": {
+      "str_replace_editor": 62,
+      "execute_bash": 22,
+      "think": 16
+    }
+  },
+  "sample_ids": [
+    "chatcmpl-75a2eafbeb01d899ae2135d2e199a143",
+    "chatcmpl-d40cb7bfdce95d6b55d449c1b453c0d3",
+    "chatcmpl-89d640444f1a8d48446a9852fd3ebb65",
+    "chatcmpl-fb132c776acfc6b5d9747d26f4510291",
+    "chatcmpl-cef4b40fdb7bd778bc72bf5f6fae43b2",
+    "chatcmpl-c9c36cf5262147ef8dfd57e4e898fae1",
+    "chatcmpl-1ba0b59927b7b53b1e8b6511f9902e9b",
+    "chatcmpl-613e2de48ae482c3481b0a2025584b8e",
+    "chatcmpl-4b6b92284e4f2a66e8c464e405c3fba3",
+    "chatcmpl-f0d0c1130ab7af5a3ccb20a2a9a7d244",
+    "chatcmpl-f6c4e2ecb2c2ffd6f594374cb4b3a6d9",
+    "chatcmpl-da6d4a98a2c2547630f5f94e8886eff6",
+    "chatcmpl-1a687fad7ea2eecc91d30f1cf9b44d96",
+    "chatcmpl-da9c5a4759311b5db9d2c765380c1f68",
+    "chatcmpl-ed293e6127c1acfeedc9c2ecd6f83a53",
+    "chatcmpl-a6b06c81a4fb6b363367d2d6f03fae3d",
+    "chatcmpl-24cb9b5f87ddb41ebb0bb9ed1276c6e1",
+    "chatcmpl-51aa03425942876747ac9e4f55432b20",
+    "chatcmpl-a0bbf9241644b0ca1dab11760608efc1",
+    "chatcmpl-f3d390a76ee84833774d377c6a835592"
+  ]
+}

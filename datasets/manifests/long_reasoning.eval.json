@@ -1,0 +1,62 @@
+{
+  "workload": "long_reasoning",
+  "split": "eval",
+  "sha256": "91dae0f0a74755451f74614cfa38305971ff40f95230ae3723a20afbce5c3d62",
+  "source": {
+    "dataset": "open-r1/OpenR1-Math-220k",
+    "revision": "e4e141ec9dea9f8326f4d347be56105859b2bd68",
+    "license": "Apache-2.0",
+    "attribution": "Open R1, OpenR1-Math-220k (problems from NuminaMath 1.5)",
+    "file": "data/train-00000-of-00010.parquet",
+    "scanned_rows": 2000
+  },
+  "split_rule": "sha256(normalized problem) % 100 < 20 is eval",
+  "seed": 42,
+  "num_candidates": 137,
+  "num_samples": 20,
+  "tokenizer": "Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218",
+  "thinking_mode": "off (token counts); set per experiment by enable_thinking",
+  "truncation": "no text is cut; a request over 2048 prompt tokens is not eligible",
+  "statistics": {
+    "num_requests": 20,
+    "input_tokens": {
+      "min": 61,
+      "median": 97.0,
+      "mean": 106.2,
+      "max": 211,
+      "total": 2123
+    },
+    "user_turns_per_sample": {
+      "1": 20
+    },
+    "messages_per_sample": {
+      "min": 1,
+      "max": 1
+    },
+    "tools_offered": 0,
+    "tool_responses_in_history": 0,
+    "tool_calls_in_history": {}
+  },
+  "sample_ids": [
+    "d87d3f8c-024b-5090-8bcd-9703c02c7d2b",
+    "fea23b7f-e22e-521d-be6d-4c469b94d965",
+    "3b29e349-d65c-5ec2-bbbe-302cef6c46c7",
+    "cb6e5fa3-90cc-599e-85b9-9ce8023e446d",
+    "e4d1b9e5-85f6-5d9a-a8c9-2fffc69a0f17",
+    "16fc8d72-f12c-5efe-bb28-1f8b6262810f",
+    "8ab44b45-3903-58de-a0bd-028413ddb89f",
+    "bda2302a-35cf-56f7-a841-f6a1ea00b942",
+    "d3b12303-8712-5374-b295-9798e8aba948",
+    "4edb3068-7253-5b4a-8757-104f458af5b4",
+    "7ea4c352-2181-570e-9b05-b1286a85e44d",
+    "8e2b3d62-8460-5ad8-9e8d-4e3fe6e70944",
+    "5dfaa303-b631-5c3f-adca-a39dcbd4b542",
+    "0dc19e12-bf86-57ed-a0b2-50e81468da99",
+    "262c109a-e239-59d5-a7b7-4374dcf64eaa",
+    "cebc1a75-7d96-5fa2-bb7b-e6271bc133ec",
+    "7f2ece1e-517e-56d0-a3bf-f8148f54fd66",
+    "f34f5eac-37eb-5f32-96c7-97a56e02fcc7",
+    "52f2266d-6b8e-5065-b71e-150269b49ab8",
+    "0c6f58a5-af16-5fc6-b982-cdbffc29350d"
+  ]
+}

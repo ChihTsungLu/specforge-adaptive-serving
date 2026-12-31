@@ -1,0 +1,64 @@
+{
+  "workload": "chinese_chat",
+  "split": "eval",
+  "sha256": "2277585450eba08dc6ee0506a0ec69595b394b2b56ca5d382cbda43bbcbef2ec",
+  "source": {
+    "dataset": "OpenAssistant/oasst2",
+    "revision": "179dd21fc55192153d94adb0e0ce8f69e222bf75",
+    "license": "Apache-2.0",
+    "attribution": "OpenAssistant contributors, OASST2",
+    "file": "data/validation-00000-of-00001-1deeef95c3248fe0.parquet",
+    "scanned_rows": "all"
+  },
+  "split_rule": "official validation / train split; at most one path per tree",
+  "seed": 42,
+  "num_candidates": 32,
+  "num_samples": 20,
+  "tokenizer": "Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218",
+  "thinking_mode": "off (token counts); set per experiment by enable_thinking",
+  "truncation": "no text is cut; a request over 4096 prompt tokens is not eligible",
+  "statistics": {
+    "num_requests": 33,
+    "input_tokens": {
+      "min": 15,
+      "median": 26,
+      "mean": 111.7,
+      "max": 736,
+      "total": 3687
+    },
+    "user_turns_per_sample": {
+      "1": 8,
+      "2": 11,
+      "3": 1
+    },
+    "messages_per_sample": {
+      "min": 1,
+      "max": 5
+    },
+    "tools_offered": 0,
+    "tool_responses_in_history": 0,
+    "tool_calls_in_history": {}
+  },
+  "sample_ids": [
+    "40758101-aeec-4dd4-aaca-77515aed8284",
+    "419f57bd-0a06-4057-96d3-af17398ddbc8",
+    "3e681968-1e78-446e-8ce8-a6c670242769",
+    "0bd3e46e-5aaf-4238-9954-7970f4b574c8",
+    "8db8e38c-bd05-4272-bbb2-c589a9cf77e8",
+    "9f959e4f-61d1-45d1-b4be-c2f2f4b1b651",
+    "9ba3062c-9a9e-4693-b528-63e2c647a86f",
+    "71c17a93-455f-4cba-89ab-a0e6f0c42f27",
+    "99da0a2a-cc71-4965-9eab-7e348be9ba56",
+    "01436e29-1d7d-485e-8a1f-6c5d6fbd5674",
+    "c6a1c843-097f-4af0-ab2d-066744706d35",
+    "789589f3-a1ed-40d3-b459-a04a15923c40",
+    "3786270c-79db-4f31-a1dc-2397e8ef6206",
+    "c980ce06-7b40-4d4a-9f46-df9c690fa108",
+    "e62da97e-01e9-4ba4-a5b7-b7f4372aa233",
+    "e2e7d1bf-f701-45e6-888c-ebf5c2342bd2",
+    "4905386b-b58e-4c01-af5e-d3c8a3d99931",
+    "21dcae64-01d8-4b16-8d30-0f19fb1bfb06",
+    "f6e83cf9-40dd-4496-a515-49d9d6aa3b70",
+    "ecd53e60-826c-4924-b4f3-28c5b4510fc4"
+  ]
+}

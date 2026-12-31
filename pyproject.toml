@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "specforge-adaptive-serving"
+version = "0.1.0"
+description = "Workload-aware draft distillation and adaptive speculative decoding with SpecForge and SGLang."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# SpecForge is required too, but it pins torch==2.14.1 while SGLang v1.0.1 pins
+# torch==2.15.0, so it cannot be a normal dependency. scripts/install.sh installs
+# the pinned commit with --no-deps; its benchmark package never imports torch.
+dependencies = [
+    "huggingface-hub",
+    "fsspec",
+    "aiohttp",
+    "jinja2",
+    "psutil",
+    "pyarrow",
+    "pydantic>=2",
+    "pyyaml",
+    "requests",
+    "tqdm",
+    "transformers==5.19.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+adaptive-serving = "adaptive_serving.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

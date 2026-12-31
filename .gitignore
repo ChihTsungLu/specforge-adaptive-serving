@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.env
+.env.*
+# Rebuilt from pinned sources by `adaptive-serving prepare`; never committed.
+/data/
+# Benchmark output. Curated reports are committed under reports/ by hand.
+/results/
+/models/
+*.safetensors
+*.bin
+*.pt
