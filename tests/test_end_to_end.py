@@ -179,7 +179,7 @@ def test_smoke_validation_stops_on_bad_cells(config, tmp_path):
     vanilla, static, adaptive = cells
     static["synthetic"] = False
     static["metrics"]["concurrency"]["peak"] = 1
-    static["comparison"]["identical_outputs"] = 0.0
+    static["comparison"] |= {"identical_outputs": 0.0, "matched_prefix": 0.02}
     vanilla["server_before"]["internal_state"]["memory_usage"]["token_capacity"] = 60000
     adaptive["adaptive"] = runner.adaptive_evidence(b"", 0, config)
     problems, warnings = validate(cells, config)

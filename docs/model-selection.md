@@ -1,6 +1,6 @@
 # Model selection
 
-Checked on 2026-12-31 from repository files and SGLang v1.0.1 source. **The pair has not been launched yet**; the smoke test is the final check.
+Checked on 2026-12-31 from repository files and SGLang v1.0.1 source. The pair has since run in all three modes on an A40; see the [baseline report](../reports/gpu-baseline-20261231/report.md).
 
 | | Target | Draft |
 |---|---|---|
@@ -20,18 +20,18 @@ Checked on 2026-12-31 from repository files and SGLang v1.0.1 source. **The pair
 
 ## What is confirmed, and how
 
-"Source" means read in the pinned SGLang v1.0.1 code or the model files. **Nothing has been confirmed on a GPU.**
+"Source" means read in the pinned SGLang v1.0.1 code or the model files. The GPU column is the first baseline run.
 
 | Question | Finding | Source | GPU |
 |---|---|---|---|
-| Target and draft architectures | `Qwen3ForCausalLM` and `LlamaForCausalLMEagle3` have implementations | Yes | No |
-| Vanilla, static and adaptive with this pair | No rule in v1.0.1 rejects any of them | Yes | No |
-| Adaptive policy file | Parses. Its two slots equal SGLang's defaults for batch sizes 1 and 8 | Yes | No |
-| Attention backend | `flashinfer` is pinned for all policies; adaptive mode requires no particular backend | Yes | No |
-| CUDA graphs | Optional. Adaptive mode captures a set for each of 5 step counts (0, 1, 3, 5, 7), so it starts slower and uses more memory | Yes | No |
-| Tokenizer | Only the target's is used; vocabulary sizes match | Yes | No |
-| FlashInfer on A40 and RTX A6000 | Both are Ampere (SM 8.6), which FlashInfer 0.7.7 lists as supported | Package docs | No |
-| Container | `lmsysorg/sglang:v1.0.1`, CUDA 13.4, needs a CUDA 13 host driver (R580+) | Dockerfile | No |
+| Target and draft architectures | `Qwen3ForCausalLM` and `LlamaForCausalLMEagle3` have implementations | Yes | A40, 2026-12-31 |
+| Vanilla, static and adaptive with this pair | No rule in v1.0.1 rejects any of them | Yes | A40, 2026-12-31 |
+| Adaptive policy file | Parses. Its two slots equal SGLang's defaults for batch sizes 1 and 8 | Yes | A40, 2026-12-31 |
+| Attention backend | `flashinfer` is pinned for all policies; adaptive mode requires no particular backend | Yes | A40, 2026-12-31 |
+| CUDA graphs | Optional. Adaptive mode captures a set for each of 5 step counts (0, 1, 3, 5, 7), so it starts slower and uses more memory | Yes | A40, 2026-12-31 |
+| Tokenizer | Only the target's is used; vocabulary sizes match | Yes | A40, 2026-12-31 |
+| FlashInfer on A40 and RTX A6000 | Both are Ampere (SM 8.6), which FlashInfer 0.7.7 lists as supported | Package docs | A40 only |
+| Container | `lmsysorg/sglang:v1.0.1`, CUDA 13.4, needs a CUDA 13 host driver (R580+) | Dockerfile | Yes, driver 595.112.13 |
 
 The Dockerfile leaves FlashInfer's prebuilt kernels out by default, so the first server start may compile some and take longer. They are cached for later starts.
 

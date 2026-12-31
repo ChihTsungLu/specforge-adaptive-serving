@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import os
 import statistics
 from pathlib import Path
 from typing import Any
@@ -135,9 +136,15 @@ def compare(records: list[dict], metrics: dict, base_records: list[dict], base: 
             (r["sample_id"], r["turn"]): r["output_sha256"] for r in rows if r["phase"] == "timed"
         }
 
+    def texts(rows: list[dict]) -> dict[tuple, str]:
+        return {
+            (r["sample_id"], r["turn"]): r["output_text"] for r in rows if r["phase"] == "timed"
+        }
+
     ours, theirs = outputs(records), outputs(base_records)
     if ours.keys() != theirs.keys():
         return {"speedup_note": "not computed: cells ran different requests"}
+    ours_text, theirs_text = texts(records), texts(base_records)
     return {
         "throughput_speedup": metrics["output_tokens_per_s"] / base["output_tokens_per_s"],
         "latency_p50_speedup": base["latency_s"]["p50"] / metrics["latency_s"]["p50"],
@@ -145,6 +152,10 @@ def compare(records: list[dict], metrics: dict, base_records: list[dict], base: 
         # numerics. Speedups are only like for like while these stay near 1.
         "output_token_ratio": metrics["output_tokens"] / base["output_tokens"],
         "identical_outputs": sum(ours[k] == theirs[k] for k in ours) / len(ours),
+        "matched_prefix": statistics.median(
+            len(os.path.commonprefix([ours_text[k], theirs_text[k]])) / max(len(theirs_text[k]), 1)
+            for k in ours
+        ),
     }
 
 

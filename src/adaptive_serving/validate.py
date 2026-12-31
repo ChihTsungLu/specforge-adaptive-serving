@@ -7,9 +7,12 @@ from typing import Any
 
 from adaptive_serving.config import REPO_ROOT, Cell, ExperimentConfig
 
-#: Greedy speculative decoding should reproduce vanilla output, up to floating-point
-#: differences between batch shapes. These bounds are judgment calls, not SGLang's.
-IDENTICAL_FAIL, IDENTICAL_WARN = 0.2, 0.5
+#: Greedy speculative output should follow vanilla until floating-point differences
+#: between batch shapes tip one token; after that the texts part. Whole-text equality
+#: therefore drops with length even without speculation: in the first GPU baseline,
+#: vanilla at concurrency 1 and 8 agreed on only 5 of 33 Chinese replies. A broken
+#: decoder parts at once, so the failure bound is on the shared prefix (median share).
+PREFIX_FAIL, IDENTICAL_WARN = 0.1, 0.5
 
 
 def candidate_steps(config: ExperimentConfig) -> list[int]:
@@ -47,8 +50,12 @@ def validate(cells: list[dict[str, Any]], config: ExperimentConfig) -> tuple[lis
             problems.append(f"{name}: only {m['concurrency']['peak']} requests were in flight")
         same = versus.get("identical_outputs")
         if same is not None and config.sampling.temperature == 0 and same < IDENTICAL_WARN:
-            target = problems if same < IDENTICAL_FAIL else warnings
-            target.append(f"{name}: only {same:.0%} of greedy outputs equal vanilla")
+            prefix = versus["matched_prefix"]
+            target = problems if prefix < PREFIX_FAIL else warnings
+            target.append(
+                f"{name}: {same:.0%} of greedy outputs equal vanilla; "
+                f"the median reply shares its first {prefix:.0%}"
+            )
         seen = cell["adaptive"]
         if seen is not None:
             built = sorted(state["steps"] for state in seen["states_built"])

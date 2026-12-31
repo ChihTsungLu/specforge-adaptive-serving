@@ -33,7 +33,7 @@ Checked against SGLang v1.0.1 (`48602b70`) and SpecForge `d11d64be`. Paths are u
 
 `/server_info` cannot answer the fourth question: its `speculative_num_steps` is the configured value (`scheduler_components/internal_state.py`). An earlier version of this report showed it as "final steps"; that column is gone.
 
-Policy slots are chosen by the number of running requests. SGLang rounds that number up to a captured batch size only if `--cuda-graph-bs-decode` was passed, and we do not pass it. The `"8"` slot therefore applies only while all eight requests run; one to seven use the `"1"` slot. Expect switches at concurrency 8 whenever a request finishes.
+Policy slots are chosen by the number of running requests. SGLang rounds that number up to a captured batch size only if `--cuda-graph-bs-decode` was passed, and we do not pass it. The `"8"` slot therefore applies only while all eight requests run; one to seven use the `"1"` slot. A finished request changes the slot, but the server only switches when the two slots hold different step counts. With SGLang's default thresholds both stay at 3 steps while 0.5 to 2.5 draft tokens per round are accepted; adaptive mode then equals static.
 
 ## Timing
 

@@ -4,7 +4,7 @@ Workload-aware draft distillation and adaptive speculative decoding with [SpecFo
 
 [中文研究概述](docs/overview.zh-CN.md) · [Topic requirements](docs/requirements.md) · [Upstream analysis](docs/upstream-analysis.md) · [Metrics](docs/metrics.md) · [GPU runbook](docs/gpu-runbook.md) · [Model choice](docs/model-selection.md) · [Datasets](datasets/README.md) · [ModelScope plan](docs/modelscope.md)
 
-> **Status: no GPU measurement exists yet.** The benchmark, datasets and tests are done and run on a CPU against a mock server. The only report in this repository is [synthetic](reports/example-synthetic/report.md).
+> **Status: the first GPU baseline is done** ([report](reports/gpu-baseline-20261231/report.md), one A40, one run per cell). A general EAGLE-3 draft speeds up long reasoning by 1.5-1.7x and agent prompts by 1.2-1.5x, but slows Chinese chat slightly: its vocabulary holds almost no Chinese tokens. No specialized draft has been trained yet. The report in [`example-synthetic`](reports/example-synthetic/report.md) is made-up data.
 
 An entry by team Decode Lab for the ModelScope AI Open Competition 2027, Topic 2.2. This is an independent project. It is not endorsed by the SGLang, SpecForge or ModelScope projects or their maintainers.
 
@@ -25,8 +25,8 @@ A draft model that agrees with its target more often should make decoding faster
 | Upstream analysis with pinned commits | Done |
 | Three evaluation sets of 20 samples, rebuilt from pinned sources | Done |
 | Benchmark runner, metrics, report | Done, tested against a mock server |
-| GPU session script with smoke validation and budget check | Done, tested in mock mode, **not yet run on a GPU** |
-| Baseline with a general draft | Planned |
+| GPU session script with smoke validation and budget check | Done, used for the first GPU run |
+| Baseline with a general draft | [Done](reports/gpu-baseline-20261231/report.md), one run |
 | Specialized draft training with SpecForge | Planned |
 | Adaptive policy recalibration | Planned |
 
@@ -97,7 +97,7 @@ adaptive-serving run --config configs/baseline.yaml --mock      # fake server, n
 adaptive-serving report results/baseline-qwen3-8b-mock
 ```
 
-With a GPU, follow the [runbook](docs/gpu-runbook.md). It needs one 48 GB card for an estimated 3.4 to 4.1 hours.
+With a GPU, follow the [runbook](docs/gpu-runbook.md). It needs one 48 GB card. The first run took 83 minutes.
 
 ## Data licensing
 
@@ -113,7 +113,7 @@ Details and caveats: [datasets/README.md](datasets/README.md). The code is under
 
 ## Known limitations
 
-- Nothing has been validated on a GPU, including the model pair and the memory budget.
+- Results come from one run on one A40. Output text differs between policies, and accuracy has not been checked with sgl-eval.
 - 20 samples and one repeat show large effects only. Set `repeats` higher before claiming small ones.
 - "Long reasoning" means problems whose reference solutions are long. The 256-token baseline measures only the start of the answer, and even 2,048 tokens will cut many replies in the supplement.
 - Agent requests replay recorded history. No tool is executed, so this is not agent execution.
@@ -125,7 +125,7 @@ Details and caveats: [datasets/README.md](datasets/README.md). The code is under
 
 ## Roadmap
 
-1. Run the smoke test, the baseline and the reasoning supplement on one GPU.
+1. ~~Run the smoke test, the baseline and the reasoning supplement on one GPU.~~ Done.
 2. Sweep static step counts by workload and concurrency, to find what the best policy could gain.
 3. Train workload-specialized drafts with SpecForge on the training split.
 4. Repeat the matrix with the specialized drafts and the unchanged adaptive policy.

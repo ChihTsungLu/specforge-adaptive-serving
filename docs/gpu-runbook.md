@@ -1,6 +1,6 @@
 # GPU runbook
 
-**No GPU run has been made yet.** Every time and cost below is an estimate. Nothing in this repository creates, stops or terminates a pod.
+The [first run](../reports/gpu-baseline-20261231/report.md) on an A40 took 83 minutes and cost $0.83. The times and costs below are the estimates made before it, and were about three times too high. Nothing in this repository creates, stops or terminates a pod.
 
 ## What to rent
 
@@ -51,9 +51,9 @@ Copy the archive off the pod (`runpodctl send results/session.tar.gz`), compare 
 | The KV pool is smaller than configured | |
 | Every timed request hit the prefix cache | |
 | An adaptive step count was never prepared | |
-| Under 20% of greedy outputs equal vanilla | |
+| The median greedy reply leaves vanilla within its first 10% | |
 
-The 20% and 50% bounds are our judgment. Greedy outputs can differ a little because batch shape changes floating-point results.
+The 10% and 50% bounds are our judgment. Greedy outputs differ because batch shape changes floating-point results, and one changed token changes the rest. The first GPU run showed the same share of differences between two vanilla runs, so whole-text equality is only a warning.
 
 ## Memory budget
 

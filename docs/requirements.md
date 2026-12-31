@@ -7,9 +7,9 @@ The requirements below were read from the [official topic page](https://msdo-aih
 | Fixed target model | `Qwen/Qwen3-8B`, pinned commit in every config | Done |
 | Three workloads: Chinese conversation, coding / agent, long reasoning | [`datasets/`](../datasets/README.md), rebuilt with checksums | Done |
 | Evaluation data can be redistributed | Publisher licenses recorded; samples not published | Licenses done, manual content review **open** |
-| Existing draft: acceptance length and end-to-end latency | [`configs/baseline.yaml`](../configs/baseline.yaml), [`configs/reasoning.yaml`](../configs/reasoning.yaml) | Ready, **not run on a GPU** |
+| Existing draft: acceptance length and end-to-end latency | [`configs/baseline.yaml`](../configs/baseline.yaml), [`configs/reasoning.yaml`](../configs/reasoning.yaml) | [Measured](../reports/gpu-baseline-20261231/report.md) on an A40, one run |
 | At least one specialized draft trained with SpecForge | Disjoint training split can be built | Not started |
-| Adaptive recommendation per workload | Step switches are recorded per cell | Not started, needs GPU data |
+| Adaptive recommendation per workload | Step switches are recorded per cell | First hypothesis in the baseline report; not tested |
 | Accuracy verified with sgl-eval | - | Not started |
 | Reproducible in the same Spark environment | Pinned models, data, SGLang, SpecForge | **Open question**, see below |
 
