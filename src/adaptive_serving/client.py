@@ -11,6 +11,7 @@ import hashlib
 import json
 import threading
 import time
+from collections.abc import Callable
 from typing import Any
 
 import requests
@@ -34,6 +35,8 @@ class RecordingClient(SGLangClient):
         self._lock = threading.Lock()
         self._phase = "warmup"
         self.records: list[dict[str, Any]] = []
+        #: Called once the cache is flushed, right before timing starts.
+        self.on_timed: Callable[[], None] = lambda: None
 
     def flush_cache(self) -> bool:
         """Flush the prefix cache; the runner calls this between warmup and timing.
@@ -44,6 +47,7 @@ class RecordingClient(SGLangClient):
         response = requests.post(f"{self.base_url}/flush_cache", params={"timeout": 60}, timeout=90)
         response.raise_for_status()
         self._phase = "timed"
+        self.on_timed()
         return True
 
     def server_info(self) -> dict[str, Any]:
@@ -71,6 +75,7 @@ class RecordingClient(SGLangClient):
             record["error"] = f"{type(exc).__name__}: {exc}"[:500]
             raise
         finally:
+            record["end_unix"] = time.time()
             with self._lock:
                 self.records.append(record)
 

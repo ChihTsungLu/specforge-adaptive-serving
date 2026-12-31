@@ -1,6 +1,7 @@
 import pytest
 
 from adaptive_serving.report import (
+    achieved_concurrency,
     aggregate,
     compare,
     percentile,
@@ -14,11 +15,12 @@ def record(
 ):
     base = {"phase": phase, "sample_id": sample, "turn": turn, "ok": ok, "error": None}
     if not ok:
-        return {**base, "error": "boom"}
+        return {**base, "error": "boom", "start_unix": 0.0, "end_unix": 1.0}
     spec = {} if verify is None else {"spec_verify_ct": verify}
     return {
         **base, "prompt_tokens": 100, "cached_tokens": 0, "completion_tokens": tokens,
         "latency_s": 1.0, "ttft_s": 0.1, "finish_reason": "stop", "output_sha256": output,
+        "output_text": output, "start_unix": 0.0, "end_unix": 1.0,
         "spec": spec, **extra,
     }  # fmt: skip
 
@@ -51,6 +53,31 @@ def test_warmup_is_ignored_and_all_failed_does_not_crash():
     assert (metrics["num_requests"], metrics["num_failed"]) == (1, 1)
     assert metrics["output_tokens_per_s"] is None
     assert metrics["latency_s"]["p50"] is None
+
+
+def test_achieved_concurrency_counts_overlap_not_back_to_back_turns():
+    spans = [(0, 2), (2, 4), (1, 3)]
+    result = achieved_concurrency([{"start_unix": a, "end_unix": b} for a, b in spans])
+    assert result == {"peak": 2, "mean": 1.5}
+
+
+def test_truncated_thinking_is_visible():
+    records = [
+        record(output="<think>\nshort</think>\n4"),
+        record(output="<think>\nstill going", finish_reason="length"),
+        record(output="no thinking"),
+    ]
+    metrics = aggregate(records, 1.0, False)
+    assert (metrics["num_thinking"], metrics["num_thinking_closed"]) == (2, 1)
+    assert metrics["num_truncated"] == 1
+
+
+def test_accepted_drafts_exclude_prefill_and_bonus_tokens():
+    # Two rounds accepted 3 and 1 drafts: 4 drafts + 2 bonus + 1 prefill token.
+    spec = {"spec_verify_ct": 2, "spec_correct_drafts_histogram": [0, 1, 0, 1]}
+    metrics = aggregate([record(7, spec=spec)], 1.0, True)
+    assert metrics["accept_length_micro"] == pytest.approx(3.5)
+    assert metrics["accepted_drafts_per_round"] == pytest.approx(2)
 
 
 def test_tpot_excludes_the_first_token():

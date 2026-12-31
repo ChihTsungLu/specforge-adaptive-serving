@@ -1,0 +1,11 @@
+# Fallback for a 48 GB card that runs out of memory with the default server_args.
+# Selected with --conservative-memory, which applies it to every policy alike.
+# 100,000 tokens still hold eight requests of 12,000 prompt + 256 output tokens.
+- --dtype=bfloat16
+- --attention-backend=flashinfer
+- --context-length=16384
+- --max-total-tokens=100000
+- --mem-fraction-static=0.75
+- --chunked-prefill-size=2048
+- --cuda-graph-backend-prefill=disabled
+- --stream-interval=1

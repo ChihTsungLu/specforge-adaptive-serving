@@ -15,6 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from specforge.benchmarks.config import BenchmarkConfig, SpeculativeConfig
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+#: Replaces ``server_args`` for every policy when the default runs out of memory.
+CONSERVATIVE_ARGS = REPO_ROOT / "configs" / "server_args_conservative.yaml"
 WORKLOADS = ("chinese_chat", "coding_agent", "long_reasoning")
 Mode = Literal["vanilla", "static", "adaptive"]
 
@@ -50,6 +52,7 @@ class Speculation(Strict):
 class Sampling(Strict):
     temperature: float = 0.0
     top_p: float = 1.0
+    top_k: int = -1
     max_new_tokens: int = Field(default=256, gt=0)
 
 
@@ -88,8 +91,19 @@ class ExperimentConfig(Strict):
         return self
 
     @classmethod
-    def load(cls, path: str | Path) -> ExperimentConfig:
-        return cls.model_validate(yaml.safe_load(Path(path).read_text(encoding="utf-8")))
+    def load(cls, path: str | Path, conservative_memory: bool = False) -> ExperimentConfig:
+        raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        if conservative_memory:
+            raw["server_args"] = yaml.safe_load(CONSERVATIVE_ARGS.read_text(encoding="utf-8"))
+            raw["name"] += "-conservative"
+        config = cls.model_validate(raw)
+        # Turns of one sample are sequential, so fewer samples than this can
+        # never keep the requested number of requests in flight.
+        if config.num_samples < max(config.concurrency):
+            raise ValueError(
+                f"{config.num_samples} samples cannot reach concurrency {max(config.concurrency)}"
+            )
+        return config
 
     def cells(self) -> list[Cell]:
         """Policies run back to back within a group, to limit drift between them."""

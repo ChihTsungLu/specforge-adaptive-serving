@@ -2,7 +2,7 @@
 
 Workload-aware draft distillation and adaptive speculative decoding with [SpecForge](https://github.com/sgl-project/SpecForge) and [SGLang](https://github.com/sgl-project/sglang).
 
-[中文研究概述](docs/overview.zh-CN.md) · [Upstream analysis](docs/upstream-analysis.md) · [GPU runbook](docs/gpu-runbook.md) · [Model choice](docs/model-selection.md) · [Datasets](datasets/README.md) · [ModelScope plan](docs/modelscope.md)
+[中文研究概述](docs/overview.zh-CN.md) · [Topic requirements](docs/requirements.md) · [Upstream analysis](docs/upstream-analysis.md) · [Metrics](docs/metrics.md) · [GPU runbook](docs/gpu-runbook.md) · [Model choice](docs/model-selection.md) · [Datasets](datasets/README.md) · [ModelScope plan](docs/modelscope.md)
 
 > **Status: no GPU measurement exists yet.** The benchmark, datasets and tests are done and run on a CPU against a mock server. The only report in this repository is [synthetic](reports/example-synthetic/report.md).
 
@@ -25,7 +25,7 @@ A draft model that agrees with its target more often should make decoding faster
 | Upstream analysis with pinned commits | Done |
 | Three evaluation sets of 20 samples, rebuilt from pinned sources | Done |
 | Benchmark runner, metrics, report | Done, tested against a mock server |
-| GPU scripts and runbook | Written, **not yet run on a GPU** |
+| GPU session script with smoke validation and budget check | Done, tested in mock mode, **not yet run on a GPU** |
 | Baseline with a general draft | Planned |
 | Specialized draft training with SpecForge | Planned |
 | Adaptive policy recalibration | Planned |
@@ -69,14 +69,16 @@ Target: `Qwen/Qwen3-8B`. Draft: `AngelSlim/Qwen3-8B_eagle3`. Both are pinned; [w
 - **State:** every cell gets a fresh server, so neither the prefix cache nor the adaptive policy's history carries over.
 - **Prefix cache:** on, as in real serving, and flushed between warmup and timing. Later turns of one conversation can hit it, and cached tokens are reported.
 - **Warmup:** the first samples of the workload, untimed. It also moves the adaptive policy off its starting point, as in a running service.
-- **CUDA graphs:** on, captured up to the cell's concurrency.
-- **Thinking mode:** off for all workloads. Thinking changes both the text and how well a draft predicts it, so mixing modes would confuse the comparison between workloads. [`configs/thinking.yaml`](configs/thinking.yaml) measures it separately, and its results must not be compared with cells run with thinking off.
+- **CUDA graphs:** on, captured up to the cell's concurrency. With 5 to 7 requests running, SGLang pads vanilla batches to 8 but captures every size for speculative ones.
+- **Concurrency:** the report shows the requests really in flight, not only the setting.
+- **Thinking mode:** off for all workloads. Thinking changes both the text and how well a draft predicts it, so mixing modes would confuse the comparison between workloads. [`configs/reasoning.yaml`](configs/reasoning.yaml) measures it separately: long reasoning, thinking on, 5 samples, up to 2,048 tokens, concurrency 1. Its results must not be compared with cells run with thinking off.
 - **Output length:** requests may stop early. The report shows the output token ratio and the share of identical outputs against vanilla.
 
 ### Metrics
 
 - **Failed** requests and requests with **missing speculative metrics** are counted separately. Neither counts as zero acceptance.
 - **Macro** acceptance length averages requests; **micro** divides total tokens by total verify rounds.
+- **Adaptive mode** is reported as enabled, prepared and really switching, each from server evidence. What SGLang v1.0.1 does not expose is marked unavailable. Definitions: [docs/metrics.md](docs/metrics.md).
 - **TTFT** is the arrival time of the first streamed token. **TPOT** covers the tokens after it.
 - Percentiles with fewer than 5 samples beyond them are marked `*`. With 20 to 60 requests per cell, that is every P95 and P99 of the baseline.
 
@@ -95,7 +97,7 @@ adaptive-serving run --config configs/baseline.yaml --mock      # fake server, n
 adaptive-serving report results/baseline-qwen3-8b-mock
 ```
 
-With a GPU, follow the [runbook](docs/gpu-runbook.md). It needs one 48 GB card for an estimated 2.5 hours.
+With a GPU, follow the [runbook](docs/gpu-runbook.md). It needs one 48 GB card for an estimated 3.4 to 4.1 hours.
 
 ## Data licensing
 
@@ -113,8 +115,9 @@ Details and caveats: [datasets/README.md](datasets/README.md). The code is under
 
 - Nothing has been validated on a GPU, including the model pair and the memory budget.
 - 20 samples and one repeat show large effects only. Set `repeats` higher before claiming small ones.
-- "Long reasoning" means problems whose reference solutions are long. The 256-token cap measures only the start of the answer.
-- Agent requests replay recorded history, so the model never sees the result of its own actions.
+- "Long reasoning" means problems whose reference solutions are long. The 256-token baseline measures only the start of the answer, and even 2,048 tokens will cut many replies in the supplement.
+- Agent requests replay recorded history. No tool is executed, so this is not agent execution.
+- The topic asks for reproduction in "the same Spark environment". If that means DGX Spark, results from a rented x86 card do not carry over; see [requirements](docs/requirements.md).
 - The Chinese set is small (32 eligible conversations) and mixes simplified and traditional text.
 - The general draft's training data is not fully documented, so overlap with the evaluation sets cannot be ruled out.
 - In SGLang v1.0.1, adaptive acceptance length also counts rounds that ran without drafting.
@@ -122,11 +125,11 @@ Details and caveats: [datasets/README.md](datasets/README.md). The code is under
 
 ## Roadmap
 
-1. Run the smoke test and the baseline on one GPU.
+1. Run the smoke test, the baseline and the reasoning supplement on one GPU.
 2. Sweep static step counts by workload and concurrency, to find what the best policy could gain.
 3. Train workload-specialized drafts with SpecForge on the training split.
 4. Repeat the matrix with the specialized drafts and the unchanged adaptive policy.
-5. Recalibrate the policy and measure what that adds.
+5. Recalibrate the policy, measure what that adds, and verify accuracy with sgl-eval.
 6. Break rounds into draft, verify and extend time, if the results need explaining.
 
 ## Related upstream work

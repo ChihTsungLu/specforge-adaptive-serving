@@ -1,5 +1,6 @@
-# Ablation: the reasoning workload with thinking on. Compare with baseline.yaml.
-name: thinking-qwen3-8b
+# Supplement: long reasoning with thinking on and room to reason. Not comparable
+# with baseline.yaml, which has thinking off and stops at 256 tokens.
+name: reasoning-qwen3-8b
 sglang_version: "1.0.1"
 
 target:
@@ -11,8 +12,8 @@ draft:
 
 policies: [vanilla, static, adaptive]
 workloads: [long_reasoning]
-concurrency: [1, 8]
-num_samples: 20
+concurrency: [1]
+num_samples: 5
 repeats: 1
 seed: 42
 enable_thinking: true
@@ -24,18 +25,22 @@ speculation:
   draft_tokens: 4
   adaptive_config: configs/adaptive_policy.json
 
+# Qwen3's settings for thinking mode. Its model card warns that greedy decoding
+# can repeat endlessly, and loops would inflate acceptance length.
 sampling:
-  temperature: 0.0
-  top_p: 1.0
-  max_new_tokens: 256
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+  max_new_tokens: 2048
 
 # Pinned for every policy. SGLang would otherwise size the KV pool and pick
-# defaults differently once a draft model is loaded.
+# defaults differently once a draft model is loaded. 4096 is SGLang's own prefill
+# chunk for GPUs under 60 GB.
 server_args:
   - --dtype=bfloat16
   - --attention-backend=flashinfer
   - --context-length=16384
   - --max-total-tokens=110000
   - --mem-fraction-static=0.80
-  - --chunked-prefill-size=8192
+  - --chunked-prefill-size=4096
   - --stream-interval=1

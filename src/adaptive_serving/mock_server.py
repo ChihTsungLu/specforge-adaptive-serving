@@ -16,9 +16,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROUND_SECONDS = 0.0005
 
 
+def switch(old: int, new: int, ema: float) -> None:
+    """The two lines SGLang logs when the policy changes and the runtime follows."""
+    print(f"Adaptive spec params updated: steps {old} -> {new} (ema_accept_len={ema})", flush=True)
+    print(
+        f"Switch adaptive runtime state: steps {old} -> {new}, draft_tokens {old + 1} -> {new + 1}",
+        flush=True,
+    )
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     args: argparse.Namespace
+    switch_pending = False
 
     def log_message(self, *_: object) -> None:
         pass
@@ -43,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
             a = self.args
             info = {key: value for key, value in vars(a).items() if key != "unknown"}
             info |= {"version": "mock", "launch_command": "mock"}
-            info["internal_states"] = [{"speculative_num_steps": a.speculative_num_steps}]
+            info["internal_states"] = [{"memory_usage": {"token_capacity": 110000}}]
             self._reply(200, info)
         else:
             self._reply(404, {})
@@ -52,7 +62,11 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         if self.path.startswith("/flush_cache"):
             self._reply(200, {})
+            Handler.switch_pending = self.args.speculative_adaptive
             return
+        if Handler.switch_pending:  # once, on the first request after the flush
+            Handler.switch_pending = False
+            switch(1, 3, 0.95)
         request = json.loads(body)
         prompt = request["text"]
         if "[[http500]]" in prompt:
@@ -121,7 +135,9 @@ def main() -> None:
     Handler.args, unknown = parser.parse_known_args()
     print("mock server, ignoring:", unknown, flush=True)
     if Handler.args.speculative_adaptive:
-        print("Adaptive spec params updated: steps 3 -> 1 (ema_accept_len=0.70)", flush=True)
+        for steps in (0, 1, 5, 7):  # the starting step count gets no line
+            print(f"Built adaptive runtime state steps={steps}: elapsed=0.00s, mem=0.00GB")
+        switch(3, 1, 0.70)
     ThreadingHTTPServer((Handler.args.host, Handler.args.port), Handler).serve_forever()
 
 

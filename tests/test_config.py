@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from pydantic import ValidationError
 from specforge.benchmarks.server import build_server_args
@@ -10,7 +12,7 @@ def load(name="baseline"):
     return ExperimentConfig.load(REPO_ROOT / "configs" / f"{name}.yaml")
 
 
-@pytest.mark.parametrize("name, cells", [("baseline", 18), ("smoke", 3), ("thinking", 6)])
+@pytest.mark.parametrize("name, cells", [("baseline", 18), ("smoke", 6), ("reasoning", 3)])
 def test_shipped_configs_have_the_documented_size(name, cells):
     assert len(load(name).cells()) == cells
 
@@ -54,6 +56,30 @@ def test_policies_differ_only_in_speculative_flags():
 def test_bad_configs_are_rejected(change):
     with pytest.raises(ValidationError):
         ExperimentConfig.model_validate({**load().model_dump(), **change})
+
+
+def test_conservative_memory_changes_every_policy_alike():
+    normal = load()
+    small = ExperimentConfig.load(REPO_ROOT / "configs" / "baseline.yaml", True)
+    assert small.name != normal.name  # so results land in another directory
+    assert "--max-total-tokens=100000" in small.server_args
+    changed = {"name", "server_args"}
+    assert small.model_dump(exclude=changed) == normal.model_dump(exclude=changed)
+
+
+def test_reasoning_supplement_reaches_specforge_as_configured():
+    config = load("reasoning")
+    benchmark, _ = to_specforge(config, config.cells()[0], "data.jsonl")
+    assert benchmark.enable_thinking
+    assert benchmark.sampling.top_k == 20
+    assert benchmark.sampling.max_new_tokens == 2048
+
+
+def test_too_few_samples_for_the_concurrency_is_rejected(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text(json.dumps({**load().model_dump(), "num_samples": 4}))
+    with pytest.raises(ValueError, match="cannot reach concurrency 8"):
+        ExperimentConfig.load(path)
 
 
 def test_draft_tokens_must_match_steps():

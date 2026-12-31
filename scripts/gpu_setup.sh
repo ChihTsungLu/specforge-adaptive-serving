@@ -13,6 +13,12 @@ if [ "$memory" -lt "$MIN_GPU_MIB" ]; then
   echo "GPU has ${memory} MiB; the baseline needs a 48 GB card (docs/gpu-runbook.md)." >&2
   exit 1
 fi
+used="$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1)"
+if [ "$used" -gt 1000 ]; then
+  echo "${used} MiB of GPU memory is already in use; the KV pool would not fit." >&2
+  nvidia-smi >&2
+  exit 1
+fi
 "$PYTHON" - <<'PY'
 import torch
 if not torch.cuda.is_available():
@@ -28,7 +34,9 @@ if [ "$free" -lt "$MIN_DISK_GB" ]; then
   exit 1
 fi
 
-ON_SGLANG_IMAGE=1 PYTHON="$PYTHON" scripts/install.sh
+# Already installed on a rerun; skip the network.
+"$PYTHON" -c "import adaptive_serving.runner" 2>/dev/null ||
+  ON_SGLANG_IMAGE=1 PYTHON="$PYTHON" scripts/install.sh
 "$PYTHON" - <<'PY'
 from huggingface_hub import snapshot_download
 from adaptive_serving.config import REPO_ROOT, ExperimentConfig
@@ -38,3 +46,4 @@ for ref in (config.target, config.draft):
 PY
 "$PYTHON" -m adaptive_serving.cli prepare
 "$PYTHON" -m adaptive_serving.cli check --config configs/baseline.yaml
+"$PYTHON" -m adaptive_serving.cli check --config configs/baseline.yaml --conservative-memory

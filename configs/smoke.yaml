@@ -1,4 +1,6 @@
-# Three short cells that exercise every policy before the full matrix.
+# Six short cells before the full matrix. Eight samples, because turns of one
+# sample are sequential: fewer could not keep eight requests in flight. The agent
+# workload has the longest prompts, so it is also the memory test.
 name: smoke-qwen3-8b
 sglang_version: "1.0.1"
 
@@ -11,8 +13,8 @@ draft:
 
 policies: [vanilla, static, adaptive]
 workloads: [coding_agent]
-concurrency: [8]
-num_samples: 4
+concurrency: [1, 8]
+num_samples: 8
 repeats: 1
 seed: 42
 enable_thinking: false
@@ -30,12 +32,13 @@ sampling:
   max_new_tokens: 64
 
 # Pinned for every policy. SGLang would otherwise size the KV pool and pick
-# defaults differently once a draft model is loaded.
+# defaults differently once a draft model is loaded. 4096 is SGLang's own prefill
+# chunk for GPUs under 60 GB.
 server_args:
   - --dtype=bfloat16
   - --attention-backend=flashinfer
   - --context-length=16384
   - --max-total-tokens=110000
   - --mem-fraction-static=0.80
-  - --chunked-prefill-size=8192
+  - --chunked-prefill-size=4096
   - --stream-interval=1

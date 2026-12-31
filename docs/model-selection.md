@@ -18,6 +18,23 @@ Checked on 2026-12-31 from repository files and SGLang v1.0.1 source. **The pair
 - **Tokenizer and template:** the target's. The draft ships none.
 - **Adaptive mode:** needs EAGLE or EAGLE3 with top-k 1, no attention DP and no two-batch overlap. This setup satisfies all of them.
 
+## What is confirmed, and how
+
+"Source" means read in the pinned SGLang v1.0.1 code or the model files. **Nothing has been confirmed on a GPU.**
+
+| Question | Finding | Source | GPU |
+|---|---|---|---|
+| Target and draft architectures | `Qwen3ForCausalLM` and `LlamaForCausalLMEagle3` have implementations | Yes | No |
+| Vanilla, static and adaptive with this pair | No rule in v1.0.1 rejects any of them | Yes | No |
+| Adaptive policy file | Parses. Its two slots equal SGLang's defaults for batch sizes 1 and 8 | Yes | No |
+| Attention backend | `flashinfer` is pinned for all policies; adaptive mode requires no particular backend | Yes | No |
+| CUDA graphs | Optional. Adaptive mode captures a set for each of 5 step counts (0, 1, 3, 5, 7), so it starts slower and uses more memory | Yes | No |
+| Tokenizer | Only the target's is used; vocabulary sizes match | Yes | No |
+| FlashInfer on A40 and RTX A6000 | Both are Ampere (SM 8.6), which FlashInfer 0.7.7 lists as supported | Package docs | No |
+| Container | `lmsysorg/sglang:v1.0.1`, CUDA 13.4, needs a CUDA 13 host driver (R580+) | Dockerfile | No |
+
+The Dockerfile leaves FlashInfer's prebuilt kernels out by default, so the first server start may compile some and take longer. They are cached for later starts.
+
 ## Alternatives
 
 | Draft | Why not the baseline |

@@ -1,88 +1,112 @@
 # GPU runbook
 
-**No GPU run has been made yet.** Every time and cost below is an estimate. The steps are for you to run; nothing in this repository creates a pod.
+**No GPU run has been made yet.** Every time and cost below is an estimate. Nothing in this repository creates, stops or terminates a pod.
 
 ## What to rent
 
 | | Requirement | Why |
 |---|---|---|
-| GPU | One 48 GB card: A40, RTX A6000, L40S or RTX 6000 Ada | See the memory budget |
+| GPU | One 48 GB card: A40 or RTX A6000. L40S and RTX 6000 Ada also fit but cost more | See the memory budget |
 | Image | `lmsysorg/sglang:v1.0.1` (about 18 GB compressed) | The pinned SGLang release |
 | Host driver | CUDA 13.x (R580 or newer) | The image is built with CUDA 13.4 |
 | Container disk | 100 GB | Image layers, 17.2 GB of models, logs |
 | Start command | `sleep infinity` | The image has no long-running default |
 
-RunPod list prices on 2026-12-31, community / secure cloud, per hour: A40 $0.35 / $0.59, RTX A6000 $0.33 / $0.69, L40S $0.79 / $1.09. Check the console before renting.
+RunPod list prices on 2026-12-31, community / secure cloud, per hour: A40 $0.35 / $0.59, RTX A6000 $0.33 / $0.69. Check the console before renting.
 
-### Memory budget
+## Run
 
-| Item | Size | Source |
-|---|---|---|
-| Qwen3-8B weights, bf16 | 16.4 GB | Checkpoint file sizes |
-| EAGLE-3 draft weights | 0.8 GB | Checkpoint file size |
-| Target KV, 110,000 tokens | 16.2 GB | 36 layers x 2 x 8 heads x 128 x 2 bytes = 147 KB per token |
-| Draft KV, 110,000 tokens | 0.5 GB | One layer |
-| **Static total** | **33.9 GB** | Under `--mem-fraction-static 0.80` of 48 GB (38.4 GB) |
-| CUDA graphs and activations | Unknown | About 9.6 GB is left. Adaptive mode captures graphs for each candidate step count, so it needs the most. |
-
-110,000 tokens hold eight agent requests of 12,000 prompt tokens plus output, so no policy has to queue for memory. A 24 GB card leaves room for about 20,000 KV tokens, less than two such requests. A 32 GB card leaves about 57,000, which would queue at concurrency 8. Both would measure queueing instead of speculation.
-
-### Time and cost
+In the pod's web terminal or SSH, inside `tmux` so that a lost connection does not stop it:
 
 ```bash
-python scripts/estimate_cost.py --hourly-rate 0.59
-```
-
-With the defaults (30 tok/s vanilla for one request, 150 s per server start, 30 min setup) this gives 2.2 to 2.5 hours: about **$1.30 to $1.50** at $0.59/h, or $0.80 to $0.90 at $0.35/h. Image download may add time before the pod is usable. Rerun it with the smoke test's real numbers. A spending cap of about twice the estimate is sensible.
-
-## Steps
-
-Run inside the pod, in `tmux` or with `nohup` so that a dropped connection does not stop the run.
-
-```bash
-# 1. Setup: GPU and disk checks, install, models, datasets, preflight (15-30 min)
+tmux new -s bench
 git clone https://github.com/ChihTsungLu/specforge-adaptive-serving
 cd specforge-adaptive-serving
-scripts/gpu_setup.sh
-
-# 2. Smoke test: one short cell per policy (about 10 min)
-adaptive-serving run --config configs/smoke.yaml
-adaptive-serving report results/smoke-qwen3-8b
-cat results/smoke-qwen3-8b/report.md
-
-# 3. Full matrix: 18 cells
-nohup adaptive-serving run --config configs/baseline.yaml > baseline.log 2>&1 &
-tail -f baseline.log
-
-# 4. Report and archive
-scripts/collect_results.sh results/baseline-qwen3-8b
+scripts/gpu_session.sh --hourly-rate 0.59 --budget 3 --billed-min 15 --with-reasoning
 ```
 
-Copy `baseline-qwen3-8b.tar.gz` off the pod (`runpodctl send`, or the web console), compare its checksum, then **terminate** the pod. A stopped pod still costs storage.
+Set `--hourly-rate` to the real price and `--billed-min` to how long the pod has already been billing. The script then:
 
-### Go / no-go after the smoke test
+1. checks the GPU, driver, disk and free memory, downloads both models at their pinned revisions, builds the datasets and verifies checksums and server flags;
+2. runs the smoke test: 6 cells, concurrency 1 and 8;
+3. **validates it and stops on NO-GO**;
+4. estimates the baseline from the smoke test's measured speed, plus 20%, and **stops if that exceeds the budget**;
+5. runs the 18-cell baseline, then the reasoning supplement if the budget still allows it;
+6. writes reports and `results/session.tar.gz`, and stops any server it left behind.
 
-Continue only if:
+The budget clock keeps running between reruns, because billing does. Before each cell the script also checks that a cell as long as the longest so far would still fit. It controls when new work starts; it is not a hard limit on spending. **Terminate the pod yourself.**
 
-- all three cells finished with 0 failed requests and 0 missing spec metrics;
-- static and adaptive show an acceptance length above 1;
-- `identical outputs` against vanilla is high. Greedy outputs may differ on a few requests because batching changes floating-point results. If most differ, stop and investigate first.
+Copy the archive off the pod (`runpodctl send results/session.tar.gz`), compare the printed SHA-256, then terminate. A stopped pod still costs storage.
 
-## What fails fast
+## Go / no-go
 
-| Problem | Caught by |
+`adaptive-serving validate` decides after the smoke test.
+
+| NO-GO | Warning only |
 |---|---|
-| Too little GPU memory or disk, driver too old | `gpu_setup.sh` |
-| Wrong SGLang version, unknown flag, model not downloaded, incompatible draft, dataset checksum | `adaptive-serving check`, also run before every `run` |
-| Adaptive mode silently replaced by static | Server settings are read back after launch |
-| No acceptance data, or more tokens per round than the draft allows | Checked after each cell; stops the run |
+| A cell is missing, or a request failed | Under 50% of greedy outputs equal vanilla |
+| A request has no speculative metrics | Adaptive mode never switched while timed |
+| No draft token was accepted by the static policy | |
+| Fewer than 1 / 8 requests were really in flight | |
+| The KV pool is smaller than configured | |
+| Every timed request hit the prefix cache | |
+| An adaptive step count was never prepared | |
+| Under 20% of greedy outputs equal vanilla | |
+
+The 20% and 50% bounds are our judgment. Greedy outputs can differ a little because batch shape changes floating-point results.
+
+## Memory budget
+
+An A40 reports 45.0 GiB and an RTX A6000 48.0 GiB.
+
+| Item (GiB) | Default | `--conservative-memory` | Basis |
+|---|---|---|---|
+| Qwen3-8B weights, bf16 | 15.3 | 15.3 | Checkpoint size |
+| EAGLE-3 draft weights | 0.7 | 0.7 | Checkpoint size |
+| Target KV | 15.1 (110,000 tokens) | 13.7 (100,000 tokens) | 147,456 bytes per token |
+| Draft KV | 0.4 | 0.4 | One layer |
+| **Static total** | **31.5** | **30.1** | |
+| Limit from `--mem-fraction-static`, A40 | 36.0 (0.80) | 33.7 (0.75) | |
+| **Left on an A40** | **13.4** | **14.9** | |
+| SGLang's own reserve for activations and graphs | about 6 | about 3 | 1.5 MB x prefill chunk + 2 MB x batch size |
+| Extra graphs for 4 more adaptive step counts, CUDA context, fragmentation | Unknown | Unknown | Read from the smoke test's logs |
+
+- The KV pool is capped by `--max-total-tokens`, so the memory fraction is only an upper limit.
+- The largest case is eight agent requests of 11,994 prompt plus 256 output tokens: 98,000. Both settings hold it. `--context-length=16384` covers every request.
+- The prefill chunk is 4,096, SGLang's default for cards under 60 GB. It was 8,192, whose reserve of about 12 GB would have taken nearly all the free memory.
+- The conservative profile also uses a 2,048 chunk and turns prefill CUDA graphs off.
+- 24 GB and 32 GB cards hold too few KV tokens for eight agent requests and would measure queueing.
+
+### If it runs out of memory
+
+1. The session stops by itself and keeps the finished cells. Read the failing cell's `server.log`.
+2. Rerun the same command with `--conservative-memory`. It applies to **every** policy, writes to `results/session-conservative`, and starts again from the smoke test. Never mix cells from the two profiles. Its budget clock is new, so set `--billed-min` to all the time billed so far.
+3. If that fails too, stop and terminate the pod. Do not tune one policy on its own.
+
+## Time and cost
+
+```bash
+adaptive-serving estimate --hourly-rate 0.59 \
+  --config configs/smoke.yaml --config configs/baseline.yaml --config configs/reasoning.yaml
+```
+
+| Phase | Estimate | At $0.35/h | At $0.59/h |
+|---|---|---|---|
+| Setup: install, datasets, checks | 5-10 min | $0.06 | $0.10 |
+| Model download, 17.2 GB | 5-15 min | $0.09 | $0.15 |
+| Smoke test | 36-37 min | $0.22 | $0.36 |
+| Baseline, 18 cells | 134-150 min | $0.88 | $1.48 |
+| Reasoning supplement | 26-31 min | $0.18 | $0.31 |
+| **Total** | **3.4-4.1 h** | **$1.42** | **$2.39** |
+
+Costs use the upper end. Of the time from the smoke test on, about 78 minutes are 27 server starts (assumed 2 min vanilla, 2.7 static, 4 adaptive, graph capture included). The rates assume an A40-class card; the smoke test replaces them with measured ones. Pulling the image may add billed time.
+
+Each cell gets a fresh server on purpose: the adaptive policy keeps learned state that a cache flush does not clear, and sharing servers only for the other two policies would treat them differently.
 
 ## Recovery
 
-- **Run interrupted or a cell failed:** run the same command again. Finished cells are skipped; the failed one restarts from scratch. Changed settings are refused in the same output directory, so pass a new `--out`.
-- **Server did not start:** read `results/<name>/<cell>/server.log`.
-- **Out of memory during CUDA graph capture:** lower `--mem-fraction-static` to `0.75` in the YAML. The KV pool stays at 110,000 tokens as long as it fits. Use a new `--out` and rerun **all** policies.
-- **`port 30000 is already in use`:** a server from a killed run is still alive. Find it with `pgrep -af sglang.launch_server`, then `pkill -f sglang.launch_server`. This is safe on a pod that runs nothing else.
+- **Interrupted, or a cell failed:** run the same command again. Finished cells are skipped if settings, data and GPU model match, and refused otherwise. The unfinished cell starts over.
+- **Stop it early:** press Ctrl-C in `tmux`. The running server is stopped too.
+- **Server did not start:** read `results/session/<experiment>/<cell>/server.log`.
+- **Port 30000 is in use:** something else runs there. The script stops only servers it started itself and leaves this one to you.
 - **Dataset checksum mismatch:** do not use `--update-manifest` on the pod. It means the prompts differ from the published ones.
-
-The runner stops each server itself, including on Ctrl-C and SIGTERM. Confirm with `nvidia-smi`.

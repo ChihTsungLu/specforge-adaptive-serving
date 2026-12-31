@@ -111,7 +111,7 @@ We depend on nothing from #801.
 
 - [`python/sglang/benchmark/`](https://github.com/sgl-project/sglang/tree/48602b700b00aab999a28a1925c8012bec4c604a/python/sglang/benchmark) (`bench_serving`): mature streaming client with TTFT, TPOT, ITL and request-rate control. It includes `custom`, `openai`, `agentic_trace` and `speed_bench` datasets. Best choice for later open-loop load tests. Not used for the baseline because its accept length comes from `/server_info`, which also counts warmup and earlier runs ([#46960](https://github.com/sgl-project/sglang/pull/46960), open).
 - [`scripts/playground/bench_speculative.py`](https://github.com/sgl-project/sglang/blob/48602b700b00aab999a28a1925c8012bec4c604a/scripts/playground/bench_speculative.py): sweeps static steps, top-k and draft tokens by batch size. Useful to derive per-batch-size `candidate_steps` when recalibrating the adaptive policy.
-- `/server_info`: resolved arguments, KV capacity and the active `speculative_num_steps`. Used here.
+- `/server_info`: resolved arguments and KV capacity. Used here. Its `speculative_num_steps` is the **configured** value in v1.0.1, not the active one; see [metrics.md](metrics.md#adaptive-behavior).
 - `sglang:spec_num_steps` Prometheus gauge: active tier over time, for a later phase.
 
 ## 10. Possible upstream contributions

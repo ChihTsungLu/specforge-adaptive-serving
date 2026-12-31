@@ -47,6 +47,21 @@ def tpot(record: dict[str, Any]) -> float | None:
     return (record["latency_s"] - record["ttft_s"]) / (tokens - 1)
 
 
+def achieved_concurrency(timed: list[dict[str, Any]]) -> dict[str, float | None]:
+    """Requests in flight, seen by the client: the peak, and the mean over time."""
+    if not timed:
+        return {"peak": None, "mean": None}
+    # At equal times the end (-1) sorts first, so back-to-back turns do not overlap.
+    events = sorted(e for r in timed for e in ((r["start_unix"], 1), (r["end_unix"], -1)))
+    active = peak = 0
+    for _, change in events:
+        active += change
+        peak = max(peak, active)
+    span = events[-1][0] - events[0][0]
+    busy = sum(r["end_unix"] - r["start_unix"] for r in timed)
+    return {"peak": peak, "mean": busy / span if span > 0 else None}
+
+
 def aggregate(records: list[dict[str, Any]], wall_time_s: float, speculative: bool) -> dict:
     """Metrics of one cell's timed requests.
 
@@ -72,6 +87,10 @@ def aggregate(records: list[dict[str, Any]], wall_time_s: float, speculative: bo
             histogram.extend([0] * (k + 1 - len(histogram)))
             histogram[k] += count
 
+    rounds = sum(histogram)
+    lengths = [r["completion_tokens"] for r in done]
+    opened = [r for r in done if r["output_text"].lstrip().startswith("<think>")]
+
     return {
         "num_requests": len(timed),
         "num_ok": len(done),
@@ -80,7 +99,11 @@ def aggregate(records: list[dict[str, Any]], wall_time_s: float, speculative: bo
         "input_tokens": sum(r["prompt_tokens"] for r in done),
         "cached_tokens": sum(r["cached_tokens"] or 0 for r in done),
         "output_tokens": output_tokens,
+        "output_length": {"p50": percentile(lengths, 50), "max": max(lengths, default=None)},
         "num_truncated": sum(r["finish_reason"] == "length" for r in done),
+        "num_thinking": len(opened),
+        "num_thinking_closed": sum("</think>" in r["output_text"] for r in opened),
+        "concurrency": achieved_concurrency(timed),
         "verify_ct": verify_ct if verified else None,
         "accept_length_macro": (
             statistics.fmean(r["completion_tokens"] / r["spec"]["spec_verify_ct"] for r in verified)
@@ -88,6 +111,11 @@ def aggregate(records: list[dict[str, Any]], wall_time_s: float, speculative: bo
             else None
         ),
         "accept_length_micro": verified_tokens / verify_ct if verified else None,
+        # Straight from the verify rounds: no prefill token, no bonus token, and
+        # not cut at the output limit. Zero-step rounds still count, as zero.
+        "accepted_drafts_per_round": (
+            sum(k * n for k, n in enumerate(histogram)) / rounds if rounds else None
+        ),
         "correct_drafts_histogram": histogram or None,
         "latency_s": _distribution([r["latency_s"] for r in done]),
         "ttft_s": _distribution([r["ttft_s"] for r in done]),
@@ -157,6 +185,45 @@ def _table(header: list[str], rows: list[list[str]]) -> list[str]:
     return lines + ["| " + " | ".join(row) + " |" for row in rows] + [""]
 
 
+def _adaptive_section(cells: list[dict[str, Any]], key: list[str]) -> list[str]:
+    rows = []
+    for cell in cells:
+        c, seen = cell["cell"], cell["adaptive"]
+        if seen is None:
+            continue
+        built = [state["steps"] for state in seen["states_built"]]
+        switches = len(seen["runtime_switches_timed"])
+        rows.append(
+            [c["workload"], str(c["concurrency"]), c["policy"], str(c["repeat"])]
+            + [
+                "yes" if cell["server_before"]["speculative_adaptive"] else "no",
+                ", ".join(map(str, built)) or "not seen",
+                "yes" if switches else "no",
+                f"{len(seen['runtime_switches_warmup'])} / {switches}",
+                f"{len(seen['policy_updates_warmup'])} / {len(seen['policy_updates_timed'])}",
+                ", ".join(map(str, seen["steps_used_timed"])),
+                "unavailable",
+            ]
+        )
+    if not rows:
+        return []
+    return [
+        "## Adaptive behavior",
+        "",
+        *_table(
+            key
+            + ["enabled", "extra states built (steps)", "switched while timed",
+               "runtime switches, warmup / timed", "policy updates, warmup / timed",
+               "steps used while timed", "target-only rounds"],
+            rows,
+        ),
+        "Read from the server log. A runtime switch is the server changing its step count; a",
+        "policy update is one batch-size slot changing its decision. SGLang v1.0.1 does not count",
+        "target-only (zero-step) rounds, so their number is unknown, not zero.",
+        "",
+    ]  # fmt: skip
+
+
 def render_markdown(cells: list[dict[str, Any]]) -> str:
     synthetic = any(c["synthetic"] for c in cells)
     first = cells[0]
@@ -194,6 +261,7 @@ def render_markdown(cells: list[dict[str, Any]]) -> str:
                 _num(versus.get("latency_p50_speedup")),
                 _num(m["accept_length_macro"], 3),
                 _num(m["accept_length_micro"], 3),
+                _num(m["accepted_drafts_per_round"], 3),
                 "-" if m["verify_ct"] is None else str(m["verify_ct"]),
                 _num(m["wall_time_s"], 1),
             ]
@@ -205,7 +273,6 @@ def render_markdown(cells: list[dict[str, Any]]) -> str:
                 flag = "" if text == "-" or percentile_is_reliable(m["num_ok"], q) else "*"
                 row.append(text + flag)
         latency.append(row)
-        after = cell["server_after"]["internal_state"]["speculative_num_steps"]
         health.append(
             name
             + [
@@ -215,24 +282,27 @@ def render_markdown(cells: list[dict[str, Any]]) -> str:
                 str(m["input_tokens"]),
                 str(m["cached_tokens"]),
                 str(m["output_tokens"]),
-                str(m["num_truncated"]),
+                f"{m['num_truncated']} ({_num(m['num_truncated'] / max(m['num_ok'], 1), 0, 100)}%)",
+                f"{_num(m['output_length']['p50'], 0)} / {_num(m['output_length']['max'], 0)}",
+                f"{m['num_thinking_closed']}/{m['num_thinking']}",
+                f"{_num(m['concurrency']['peak'], 0)} / {_num(m['concurrency']['mean'], 1)}",
                 _num(versus.get("output_token_ratio"), 3),
                 _num(versus.get("identical_outputs")),
-                "-" if c["policy"] == "vanilla" else str(after),
-                str(len(cell["adaptive_switches"])) if c["policy"] == "adaptive" else "-",
             ]
         )
     key = ["workload", "conc.", "policy", "repeat"]
     lines += ["## Throughput and acceptance", ""]
     lines += _table(
-        key + ["tok/s", "speedup", "p50 latency speedup", "AL macro", "AL micro", "verifies",
-               "wall s"],
+        key + ["tok/s", "speedup", "p50 latency speedup", "AL macro", "AL micro",
+               "drafts accepted", "verifies", "wall s"],
         throughput,
     )  # fmt: skip
     lines += [
         "Speedups are relative to the vanilla cell of the same workload, concurrency and repeat.",
-        "AL is output tokens per verify round, including the target's own token. For the",
-        "adaptive policy it also covers rounds run at zero draft steps.",
+        "AL is output tokens per verify round, including the target's own token and the first",
+        "token from prefill. `drafts accepted` is draft tokens per round, without either. For the",
+        "adaptive policy both also cover rounds run at zero draft steps. SGLang's own acceptance",
+        "rate is not reported: v1.0.1 divides by the configured draft length, not the active one.",
         "",
         "## Latency",
         "",
@@ -242,22 +312,24 @@ def render_markdown(cells: list[dict[str, Any]]) -> str:
     lines += _table(key + units, latency)
     lines += [
         f"`*`: fewer than {MIN_TAIL_SAMPLES} samples lie beyond this percentile, so it is mostly",
-        "noise. Do not compare policies on it.",
+        "noise. It is exploratory; do not compare policies on it.",
         "",
         "## Request accounting",
         "",
     ]
     lines += _table(
         key + ["ok", "failed", "missing spec", "input tok", "cached tok", "output tok",
-               "hit max tokens", "output ratio", "identical outputs", "final steps",
-               "tier switches"],
+               "hit max tokens", "output length p50 / max", "think closed / opened",
+               "in flight peak / mean", "output ratio", "identical outputs"],
         health,
     )  # fmt: skip
     lines += [
         "`output ratio` and `identical outputs` compare with vanilla. Speedups are like for",
-        "like only while the ratio stays near 1. `tier switches` includes warmup.",
+        "like only while the ratio stays near 1. With sampling (temperature above 0) different",
+        "outputs are expected. A reply that hit max tokens is an answer cut short.",
         "",
     ]
+    lines += _adaptive_section(cells, key)
     return "\n".join(lines)
 
 
