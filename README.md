@@ -1,12 +1,30 @@
-# SpecForge adaptive serving
+# Workload-Aware Draft Distillation and Adaptive Speculative Serving
 
-Workload-aware draft distillation and adaptive speculative decoding with [SpecForge](https://github.com/sgl-project/SpecForge) and [SGLang](https://github.com/sgl-project/sglang).
+When does a draft model specialized for a workload make inference faster end to end, and does the adaptive speculation policy then need new settings? Studied on Qwen3-8B with [SpecForge](https://github.com/sgl-project/SpecForge) and [SGLang](https://github.com/sgl-project/sglang).
 
-[中文研究概述](docs/overview.zh-CN.md) · [Topic requirements](docs/requirements.md) · [Upstream analysis](docs/upstream-analysis.md) · [Metrics](docs/metrics.md) · [GPU runbook](docs/gpu-runbook.md) · [Model choice](docs/model-selection.md) · [Datasets](datasets/README.md) · [ModelScope plan](docs/modelscope.md)
+[中文概述](docs/overview.zh-CN.md) · [Baseline report](reports/baseline-2026-12-31/report.md) · [Vocabulary report](reports/vocabulary-coverage/report.md) · [Next experiments](docs/training-plan.md)
 
-> **Status: the first GPU baseline is done** ([report](reports/gpu-baseline-20261231/report.md), one A40, one run per cell). A general EAGLE-3 draft speeds up long reasoning by 1.5-1.7x and agent prompts by 1.2-1.5x, but slows Chinese chat slightly: its vocabulary holds almost no Chinese tokens. No specialized draft has been trained yet. The report in [`example-synthetic`](reports/example-synthetic/report.md) is made-up data.
+## Results so far
 
-An entry by team Decode Lab for the ModelScope AI Open Competition 2027, Topic 2.2. This is an independent project. It is not endorsed by the SGLang, SpecForge or ModelScope projects or their maintainers.
+**A general EAGLE-3 draft helps some workloads and hurts others.** Throughput with 3 fixed draft steps against no speculation, on one NVIDIA A40, one run per cell:
+
+| Workload | Concurrency 1 | Concurrency 8 | Tokens per round | Output the draft can express |
+|---|---|---|---|---|
+| Long reasoning | 1.71x | 1.54x | 2.1 | 98% |
+| Coding agent | 1.46x | 1.16x | 2.0 | 91% |
+| Chinese chat | **0.95x** | **0.93x** | 1.15 | **34%** |
+
+![Throughput](reports/baseline-2026-12-31/throughput.png)
+
+- **Chinese chat gets slower, and vocabulary is part of the reason.** The draft can propose only 32,000 of the target's tokens, and only 8 of those contain Chinese characters. Even a perfect draft with this vocabulary would yield 1.47 tokens per round, close to the 1.2 to 1.3 needed to break even.
+- **SGLang's adaptive mode** beat the fixed 3 steps only on Chinese chat, where it got back to about normal speed.
+- **Higher concurrency** reduced the gain on every workload.
+
+**Why Chinese vocabulary specialization is worth testing:** in a CPU analysis, a vocabulary built from Chinese data covers 96% of the same output. Coverage does not guarantee acceptance or speed, so this needs an experiment. A public Chinese draft already exists and will be measured first.
+
+**Not done yet:** no specialized draft has been trained here, and accuracy with speculation has not been checked.
+
+An entry by team Decode Lab for the ModelScope AI Open Competition 2027, Topic 2.2. This is an independent project, not endorsed by the SGLang, SpecForge or ModelScope projects or their maintainers.
 
 ## Research questions
 
@@ -20,15 +38,15 @@ A draft model that agrees with its target more often should make decoding faster
 
 ## Status
 
-| Part | State |
+| Implemented | Planned |
 |---|---|
-| Upstream analysis with pinned commits | Done |
-| Three evaluation sets of 20 samples, rebuilt from pinned sources | Done |
-| Benchmark runner, metrics, report | Done, tested against a mock server |
-| GPU session script with smoke validation and budget check | Done, used for the first GPU run |
-| Baseline with a general draft | [Done](reports/gpu-baseline-20261231/report.md), one run |
-| Specialized draft training with SpecForge | Planned |
-| Adaptive policy recalibration | Planned |
+| Three evaluation sets of 20 samples, rebuilt from pinned sources | More samples and repeated runs |
+| Benchmark runner with streaming metrics and one-command GPU session | Static step sweep |
+| [GPU baseline](reports/baseline-2026-12-31/report.md): 18 cells plus a thinking-mode supplement | The same matrix with a public Chinese draft |
+| [Vocabulary analysis](reports/vocabulary-coverage/report.md): coverage, bounds, 3 candidate vocabularies | Specialized draft training with SpecForge |
+| CPU check that SpecForge can reuse a draft's body with a new vocabulary | Adaptive policy recalibration, sgl-eval accuracy check, publication on ModelScope |
+
+More: [upstream analysis](docs/upstream-analysis.md) · [topic requirements](docs/requirements.md) · [metrics](docs/metrics.md) · [GPU runbook](docs/gpu-runbook.md) · [model choice](docs/model-selection.md) · [datasets](datasets/README.md) · [ModelScope plan](docs/modelscope.md). The report in [`example-synthetic`](reports/example-synthetic/report.md) is made-up data that shows the format.
 
 ## Architecture
 
@@ -117,7 +135,7 @@ Details and caveats: [datasets/README.md](datasets/README.md). The code is under
 - 20 samples and one repeat show large effects only. Set `repeats` higher before claiming small ones.
 - "Long reasoning" means problems whose reference solutions are long. The 256-token baseline measures only the start of the answer, and even 2,048 tokens will cut many replies in the supplement.
 - Agent requests replay recorded history. No tool is executed, so this is not agent execution.
-- The topic asks for reproduction in "the same Spark environment". If that means DGX Spark, results from a rented x86 card do not carry over; see [requirements](docs/requirements.md).
+- Judges will reproduce the results on a Spark machine. If that is DGX Spark, speedups from a rented x86 card do not carry over; see [requirements](docs/requirements.md).
 - The Chinese set is small (32 eligible conversations) and mixes simplified and traditional text.
 - The general draft's training data is not fully documented, so overlap with the evaluation sets cannot be ruled out.
 - In SGLang v1.0.1, adaptive acceptance length also counts rounds that ran without drafting.
@@ -125,12 +143,13 @@ Details and caveats: [datasets/README.md](datasets/README.md). The code is under
 
 ## Roadmap
 
-1. ~~Run the smoke test, the baseline and the reasoning supplement on one GPU.~~ Done.
-2. Sweep static step counts by workload and concurrency, to find what the best policy could gain.
-3. Train workload-specialized drafts with SpecForge on the training split.
-4. Repeat the matrix with the specialized drafts and the unchanged adaptive policy.
-5. Recalibrate the policy, measure what that adds, and verify accuracy with sgl-eval.
-6. Break rounds into draft, verify and extend time, if the results need explaining.
+1. ~~GPU baseline with a general draft.~~ Done.
+2. Measure the public Chinese draft and sweep static step counts.
+3. Train two drafts that differ only in vocabulary, to separate its effect from the training data.
+4. Recalibrate the adaptive policy for the specialized draft.
+5. Check accuracy with sgl-eval and repeat the final matrix on the judges' hardware.
+
+Details and costs: [docs/training-plan.md](docs/training-plan.md).
 
 ## Related upstream work
 

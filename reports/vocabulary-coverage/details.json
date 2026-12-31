@@ -1,0 +1,246 @@
+{
+  "vocabularies": {
+    "existing": {
+      "size": 32000,
+      "chinese_tokens": [
+        8,
+        25557
+      ],
+      "partial_character_tokens": [
+        102,
+        1448
+      ],
+      "special_tokens": [
+        0,
+        26
+      ],
+      "end_of_turn": false,
+      "tool_call": false,
+      "ids_without_a_token": 0
+    },
+    "chinese": {
+      "size": 32000,
+      "chinese_tokens": [
+        16922,
+        25557
+      ],
+      "partial_character_tokens": [
+        317,
+        1448
+      ],
+      "special_tokens": [
+        1,
+        26
+      ],
+      "end_of_turn": true,
+      "tool_call": false,
+      "ids_without_a_token": 0
+    },
+    "balanced": {
+      "size": 32000,
+      "chinese_tokens": [
+        9569,
+        25557
+      ],
+      "partial_character_tokens": [
+        245,
+        1448
+      ],
+      "special_tokens": [
+        5,
+        26
+      ],
+      "end_of_turn": true,
+      "tool_call": true,
+      "ids_without_a_token": 0
+    },
+    "coding": {
+      "size": 32000,
+      "chinese_tokens": [
+        31,
+        25557
+      ],
+      "partial_character_tokens": [
+        266,
+        1448
+      ],
+      "special_tokens": [
+        3,
+        26
+      ],
+      "end_of_turn": true,
+      "tool_call": true,
+      "ids_without_a_token": 0
+    }
+  },
+  "overlap_with_existing": {
+    "existing": 32000,
+    "chinese": 11383,
+    "balanced": 16846,
+    "coding": 19488
+  },
+  "outputs": {
+    "Chinese chat": {
+      "requests": 33,
+      "tokens": 7791,
+      "distinct_tokens": 2119,
+      "token_count_differences": {
+        "-1": 2,
+        "0": 64
+      },
+      "static_acceptance_length": 1.153928462243962,
+      "static_rounds_accepting_a_draft": 0.11311525527361665
+    },
+    "Coding agent": {
+      "requests": 60,
+      "tokens": 4391,
+      "distinct_tokens": 674,
+      "token_count_differences": {
+        "0": 120
+      },
+      "static_acceptance_length": 2.004343629343629,
+      "static_rounds_accepting_a_draft": 0.5197876447876448
+    },
+    "Long reasoning": {
+      "requests": 20,
+      "tokens": 5120,
+      "distinct_tokens": 672,
+      "token_count_differences": {
+        "0": 40
+      },
+      "static_acceptance_length": 2.0906492445896285,
+      "static_rounds_accepting_a_draft": 0.5863617803184973
+    },
+    "Long reasoning, thinking": {
+      "requests": 5,
+      "tokens": 10240,
+      "distinct_tokens": 710,
+      "token_count_differences": {
+        "0": 10
+      },
+      "static_acceptance_length": 2.028928076084803,
+      "static_rounds_accepting_a_draft": 0.5785615216960571
+    }
+  },
+  "in_domain_validation": {
+    "chinese_oasst": {
+      "existing": 0.3600295952982564,
+      "chinese": 0.9538341267293008,
+      "balanced": 0.8872307456060754,
+      "coding": 0.34666983094383874
+    },
+    "chinese_r1": {
+      "existing": 0.37114,
+      "chinese": 0.99059,
+      "balanced": 0.968775,
+      "coding": 0.39698
+    },
+    "coding": {
+      "existing": 0.91203,
+      "chinese": 0.814155,
+      "balanced": 0.956035,
+      "coding": 0.98222
+    },
+    "english": {
+      "existing": 0.96613,
+      "chinese": 0.760965,
+      "balanced": 0.93993,
+      "coding": 0.887145
+    },
+    "math": {
+      "existing": 0.979135,
+      "chinese": 0.9039,
+      "balanced": 0.99235,
+      "coding": 0.963445
+    },
+    "other_languages": {
+      "existing": 0.4847,
+      "chinese": 0.455425,
+      "balanced": 0.970815,
+      "coding": 0.495265
+    }
+  },
+  "request_coverage_vs_acceptance_spearman": {
+    "Chinese chat": 0.8720842769379922,
+    "Coding agent": -0.386925942997682,
+    "Long reasoning": 0.3098525684309032,
+    "Long reasoning, thinking": 0.39999999999999997
+  },
+  "frequent_missing_tokens_chinese_chat": [
+    {
+      "token": "（",
+      "count": 67,
+      "requests": 20
+    },
+    {
+      "token": "）",
+      "count": 51,
+      "requests": 19
+    },
+    {
+      "token": "我",
+      "count": 43,
+      "requests": 14
+    },
+    {
+      "token": "你",
+      "count": 38,
+      "requests": 13
+    },
+    {
+      "token": "对",
+      "count": 30,
+      "requests": 12
+    },
+    {
+      "token": "与",
+      "count": 27,
+      "requests": 14
+    },
+    {
+      "token": "！",
+      "count": 27,
+      "requests": 11
+    },
+    {
+      "token": "或",
+      "count": 23,
+      "requests": 11
+    },
+    {
+      "token": "等",
+      "count": 21,
+      "requests": 12
+    },
+    {
+      "token": "不",
+      "count": 19,
+      "requests": 12
+    },
+    {
+      "token": "以下",
+      "count": 15,
+      "requests": 13
+    },
+    {
+      "token": "如",
+      "count": 15,
+      "requests": 11
+    },
+    {
+      "token": "了",
+      "count": 15,
+      "requests": 12
+    },
+    {
+      "token": "一",
+      "count": 14,
+      "requests": 13
+    },
+    {
+      "token": "是一",
+      "count": 13,
+      "requests": 10
+    }
+  ]
+}

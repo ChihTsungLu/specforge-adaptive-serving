@@ -1,0 +1,6 @@
+draft,revision,chinese_tokens,end_of_turn,Chinese chat,Coding agent,Long reasoning,"Long reasoning, thinking",chinese_ceiling_3_steps
+AngelSlim/Qwen3-8B_eagle3,9629dfce7a4a,8,False,0.3412,0.9121,0.9773,0.9856,1.466
+RedHatAI/Qwen3-8B-speculator.eagle3,1bd6def50bb3,23,True,0.3616,0.9041,0.9807,0.9858,1.494
+Tengyunw/qwen3_8b_eagle3,2a1059d51f62,1,True,0.2210,0.8322,0.9709,0.9681,1.255
+SII-LiMing/Qwen3-8B-eagle3-sgl,ed739e40d18e,226,True,0.4954,0.9187,0.9938,0.9896,1.808
+Zjcxy-SmartAI/Eagle3-Qwen3-8B-zh,8a22ef407556,8125,True,0.8828,0.8941,0.9826,0.9844,3.243

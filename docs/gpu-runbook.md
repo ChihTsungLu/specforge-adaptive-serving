@@ -1,6 +1,6 @@
 # GPU runbook
 
-The [first run](../reports/gpu-baseline-20261231/report.md) on an A40 took 83 minutes and cost $0.83. The times and costs below are the estimates made before it, and were about three times too high. Nothing in this repository creates, stops or terminates a pod.
+The [first run](../reports/baseline-2026-12-31/report.md) on an A40 took 83 minutes and cost $0.83. The times and costs below are the estimates made before it, and were about three times too high. Nothing in this repository creates, stops or terminates a pod.
 
 ## What to rent
 

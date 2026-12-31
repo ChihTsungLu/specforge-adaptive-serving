@@ -1,6 +1,6 @@
 # First GPU baseline: Qwen3-8B with a general EAGLE-3 draft
 
-Measured on 2026-12-31. One run per cell, 20 samples per workload (5 in the supplement). Read differences of a few percent as noise unless the paired interval excludes 1.
+Measured on 2026-12-31. One run per cell, 20 samples per workload (5 in the supplement). Thinking mode is off, except in the supplement. Statements marked as hypotheses have not been tested. Read differences of a few percent as noise unless the paired interval excludes 1.
 
 | Setting | Value |
 |---|---|
@@ -23,7 +23,7 @@ Measured on 2026-12-31. One run per cell, 20 samples per workload (5 in the supp
 
 **2. Which has the lowest acceptance?** Chinese chat, 1.15 tokens per round against about 2.0 and 2.1. 89% of its rounds accept no draft token.
 
-The cause is largely structural. The draft can only propose 32,000 of the target's tokens, and that list holds **8 of the 25,557 tokens with Chinese characters**. So 66% of the Chinese output could never be drafted, against 8% for the agent and 2% for reasoning ([`scripts/vocab_coverage.py`](../../scripts/vocab_coverage.py)).
+Vocabulary is one cause. The draft can only propose 32,000 of the target's tokens, and that list holds 8 of the 25,557 with Chinese characters, so 66% of the Chinese output could never be drafted. It is not the only cause: a perfect draft with this list would reach 1.47, not 1.15. See the [vocabulary report](../vocabulary-coverage/report.md).
 
 **3. Does adaptive beat static?** Only on Chinese chat, by 5% to 8% per token, and there it merely gets back to about vanilla speed (1.00x and 0.99x throughput). Elsewhere the two are the same within noise. SGLang's default thresholds keep 3 steps while roughly 0.5 to 2.5 draft tokens per round are accepted, and these workloads sit near 1.
 
@@ -31,10 +31,10 @@ The cause is largely structural. The draft can only propose 32,000 of the target
 
 **5. Does higher acceptance mean lower latency?** In direction yes, in size no. Agent and reasoning have nearly equal acceptance (2.0 and 2.1), but at concurrency 8 the agent gains 1.25x in latency and reasoning 1.56x. Long prompts add prefill time that speculation cannot shorten, and replies are short.
 
-**6. What to specialize first?** **Chinese chat.** It is the only workload where the general draft fails, and the reason is known. The vocabulary list has to be rebuilt from Chinese data. SpecForge builds one from the training set's token counts, but **only if the draft has none yet** (`training/assembly.py`, `_install_dataset_vocab_mapping`). Fine-tuning this draft would keep its list and leave the 66% out of reach, so train from scratch or pass a new `vocab_mapping_path`. If a specialized draft reached the acceptance of the other workloads (about 2.0) at the same round cost, Chinese chat would gain about 1.65x at concurrency 1. That is a hypothesis, not a result.
+**6. What to specialize first?** Chinese chat has the clearest problem: it is the only workload the draft slows down, and its vocabulary caps the possible gain at about 1.2x. A fix needs a new vocabulary as well as Chinese training data. A public Chinese draft already exists, so measuring it comes before training another ([plan](../../docs/training-plan.md)). *Hypothesis:* at an acceptance length of about 2.0 and the same round cost, Chinese chat would gain about 1.65x at concurrency 1.
 
 **7. Which experiment separates prediction limits from runtime overhead?**
-- *Prediction:* recompute acceptance only at positions whose target token is in the draft vocabulary. If it is then near 2, vocabulary is the problem; if it stays low, so is the training. This needs the target's token at each round.
+- *Prediction:* train two drafts on the same data that differ only in vocabulary. The gap between them is the vocabulary's share; what remains below the bound is prediction.
 - *Overhead:* sweep static steps 1, 2, 3 and 5 at concurrency 1 and 8. Round time against steps separates the fixed cost from the cost per drafted token. SGLang's `SGLANG_SIMULATE_ACC_LEN` may then show the speed at a chosen acceptance; not tried yet.
 
 ## Adaptive behavior
@@ -62,7 +62,13 @@ For Chinese and reasoning, two runs *without* speculation differ just as often, 
 
 The session script ended with NO-GO because its original limit on identical text ignored this effect. All cells had finished. The limit is now on how early replies part, and all 27 cells pass.
 
+## Audit
+
+Every published figure was recomputed from the raw request records with separate code: throughput, median latency, TTFT, TPOT, acceptance length, failures and truncation, over 27 cells and 837 requests. All match. Switch counts match the server logs, except for one switch (166 or 167) in the Chinese cell at concurrency 8, because log times are in whole seconds. The cost is the change in account balance.
+
 ## Limitations
+
+- No specialized draft and no sgl-eval result exist yet.
 
 - One run per cell, one GPU, one draft. Order effects are not controlled.
 - 20 samples: every P95 and P99 is exploratory and left out here.
@@ -76,6 +82,7 @@ The session script ended with NO-GO because its original limit on identical text
 Follow the [runbook](../../docs/gpu-runbook.md) at commit `07d94b7`, then:
 
 ```bash
+pip install matplotlib
 python scripts/analyze.py <out dir> results/session/baseline results/session/reasoning
 ```
 

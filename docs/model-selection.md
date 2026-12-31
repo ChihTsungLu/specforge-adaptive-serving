@@ -1,6 +1,6 @@
 # Model selection
 
-Checked on 2026-12-31 from repository files and SGLang v1.0.1 source. The pair has since run in all three modes on an A40; see the [baseline report](../reports/gpu-baseline-20261231/report.md).
+Checked on 2026-12-31 from repository files and SGLang v1.0.1 source. The pair has since run in all three modes on an A40; see the [baseline report](../reports/baseline-2026-12-31/report.md).
 
 | | Target | Draft |
 |---|---|---|
@@ -39,6 +39,7 @@ The Dockerfile leaves FlashInfer's prebuilt kernels out by default, so the first
 
 | Draft | Why not the baseline |
 |---|---|
+| `Zjcxy-SmartAI/Eagle3-Qwen3-8B-zh` | Trained on Chinese and English, Apache-2.0. Found after the baseline; [to be measured next](training-plan.md) |
 | `RedHatAI/Qwen3-8B-speculator.eagle3` | Apache-2.0 and well documented, but stored in the Speculators EAGLE-3 format, for which v1.0.1 has no loader |
 | `Tengyunw/qwen3_8b_eagle3` | Same tensors as the chosen draft, but its license header is misplaced in the card and Hugging Face shows none |
 | `thoughtworks/Qwen3-8B-Eagle3` | Apache-2.0, but its config declares plain `LlamaForCausalLM` |

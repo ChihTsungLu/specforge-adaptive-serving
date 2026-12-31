@@ -1,0 +1,140 @@
+{
+  "tokenizer": "Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218",
+  "sources": {
+    "chinese_r1": {
+      "dataset": "Congliu/Chinese-DeepSeek-R1-Distill-data-110k",
+      "revision": "8520b649430617c2be4490f424d251d09d835ed3",
+      "license": "Apache-2.0",
+      "documents_read": 73310,
+      "dropped": {
+        "duplicate answer": 122
+      },
+      "train": {
+        "documents": 5930,
+        "tokens": 4000000,
+        "distinct_tokens": 47081
+      },
+      "validation": {
+        "documents": 317,
+        "tokens": 200000,
+        "distinct_tokens": 14928
+      }
+    },
+    "chinese_oasst": {
+      "dataset": "OpenAssistant/oasst2",
+      "revision": "179dd21fc55192153d94adb0e0ce8f69e222bf75",
+      "license": "Apache-2.0",
+      "documents_read": 4695,
+      "dropped": {
+        "duplicate answer": 135
+      },
+      "train": {
+        "documents": 4209,
+        "tokens": 599566,
+        "distinct_tokens": 24877
+      },
+      "validation": {
+        "documents": 486,
+        "tokens": 71633,
+        "distinct_tokens": 9333
+      }
+    },
+    "coding": {
+      "dataset": "nebius/SWE-rebench-openhands-trajectories",
+      "revision": "35455389ab51bf5e2306bfd436ef72d0f98bf882",
+      "license": "CC-BY-4.0",
+      "documents_read": 997,
+      "dropped": {},
+      "train": {
+        "documents": 284,
+        "tokens": 4000000,
+        "distinct_tokens": 25081
+      },
+      "validation": {
+        "documents": 16,
+        "tokens": 200000,
+        "distinct_tokens": 5770
+      }
+    },
+    "math": {
+      "dataset": "open-r1/OpenR1-Math-220k",
+      "revision": "e4e141ec9dea9f8326f4d347be56105859b2bd68",
+      "license": "Apache-2.0",
+      "documents_read": 7517,
+      "dropped": {},
+      "train": {
+        "documents": 674,
+        "tokens": 4000000,
+        "distinct_tokens": 11611
+      },
+      "validation": {
+        "documents": 29,
+        "tokens": 200000,
+        "distinct_tokens": 3474
+      }
+    },
+    "english": {
+      "dataset": "HuggingFaceH4/ultrachat_200k",
+      "revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
+      "license": "MIT",
+      "documents_read": 9000,
+      "dropped": {},
+      "train": {
+        "documents": 4385,
+        "tokens": 4000000,
+        "distinct_tokens": 48215
+      },
+      "validation": {
+        "documents": 220,
+        "tokens": 200000,
+        "distinct_tokens": 15901
+      }
+    },
+    "other_languages": {
+      "dataset": "CohereLabs/aya_dataset",
+      "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+      "license": "Apache-2.0",
+      "documents_read": 170096,
+      "dropped": {
+        "duplicate answer": 23413
+      },
+      "train": {
+        "documents": 10687,
+        "tokens": 4000000,
+        "distinct_tokens": 32276
+      },
+      "validation": {
+        "documents": 611,
+        "tokens": 200000,
+        "distinct_tokens": 7918
+      }
+    }
+  },
+  "candidates": {
+    "chinese": {
+      "million_tokens": {
+        "chinese_r1": 4
+      },
+      "tokens_seen_in_training": 32000,
+      "ids_sha256": "6989652e6d3a09838f06a788de5c42768bdf9f74366a2252cc77dd3d52f4a8de"
+    },
+    "balanced": {
+      "million_tokens": {
+        "chinese_r1": 1,
+        "coding": 1,
+        "math": 1,
+        "english": 0.5,
+        "other_languages": 0.5
+      },
+      "tokens_seen_in_training": 32000,
+      "ids_sha256": "738d64bd1f129421fd7085f71ccfd0a3259513399ebef6188b48f5b52d3fc260"
+    },
+    "coding": {
+      "million_tokens": {
+        "coding": 4
+      },
+      "tokens_seen_in_training": 25081,
+      "ids_sha256": "9242fc85d692a98a249c00781e7d6b8253efbdce6e869528fca05a5b8ddd4604"
+    }
+  }
+}

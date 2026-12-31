@@ -16,3 +16,5 @@ __pycache__/
 *.pt
 *.tar.gz
 *.log
+# Assembled by scripts/build_release.sh.
+/release/
